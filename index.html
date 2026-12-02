@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flowdraw</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <aside class="editor">
+    <header>
+      <span class="brand"><i></i>Flowdraw</span>
+      <div class="actions">
+        <button id="fit" title="Fit to screen">Fit</button>
+        <button id="export" title="Download SVG">Export SVG</button>
+      </div>
+    </header>
+    <textarea id="code" spellcheck="false" aria-label="Flow code"></textarea>
+    <details>
+      <summary>Syntax</summary>
+<pre># comment
+tag: User flow          header chip
+title: My product flow  big heading
+subtitle: One-liner     muted text
+shape: pill | rounded   node shape
+edges: elbow | curve    connector style
+
+Home [dark]             indent = child
+  Orders [muted]
+    Active Orders
+  Settings [blue]       [dark] [muted] [blue]
+                        [indigo] [orange] [green]
+                        [red] [#hex]
+A -> B                  extra link (by label)
+A => B                  highlighted link
+A -> B -> C             chains work</pre>
+    </details>
+  </aside>
+  <main id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="vp"></g></svg>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
