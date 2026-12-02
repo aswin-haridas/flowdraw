@@ -70,3 +70,8 @@ body.collapsed .editor { display: none; }
   body { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
   .editor { border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* Travelling highlight along links: a short dash slides from source to target. */
+.shimmer { stroke-dasharray: 9 91; stroke-linecap: round; animation: flow 3.2s linear infinite; pointer-events: none; }
+@keyframes flow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .shimmer { display: none; } }

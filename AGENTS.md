@@ -47,11 +47,17 @@ subtitle: One line of context
 shape: pill | rounded         node shape (default rounded)
 edges: elbow | curve          connector style (default elbow)
 arrows: on | off              arrowheads on links (default on)
+shimmer: on | off             moving highlight along links (default on)
 
 Home [dark]                   each line is a node; indent 2 spaces = child of the line above
   Book a Stay [blue]          styles: dark, muted, blue, indigo, orange, green, red, purple, #hex
     Hotels
   Settings
+Webhook [input]               entry point: INPUT badge + incoming stub (also [in])
+Weekly Report [output green]  exit point: OUTPUT badge + outgoing stub (also [out]); tags combine
+group: Agents [blue]          tinted, labelled frame around every node until "end"
+  Writer                      (group/end lines don't change nesting; one group at a time)
+end
 Hotels -> Advanced Search     extra link between nodes, matched by label (first match)
 Hotels => Advanced Search     same, drawn as a highlighted blue link
 A -> B -> C                   chains work; unknown labels become new nodes

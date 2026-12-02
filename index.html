@@ -27,6 +27,7 @@ subtitle: One-liner     muted text
 shape: pill | rounded   node shape
 edges: elbow | curve    connector style
 arrows: on | off        arrowheads (default on)
+shimmer: on | off       moving highlight on links
 
 Home [dark]             indent = child
   Orders [muted]
@@ -34,6 +35,11 @@ Home [dark]             indent = child
   Settings [blue]       [dark] [muted] [blue]
                         [indigo] [orange] [green]
                         [red] [#hex]
+Webhook [input]         [input] / [output] badge,
+Report [output green]   combine with a colour
+group: Agents [blue]    tinted frame around
+  Writer                the lines until "end"
+end
 A -> B                  extra link (by label)
 A => B                  highlighted link
 A -> B -> C             chains work</pre>

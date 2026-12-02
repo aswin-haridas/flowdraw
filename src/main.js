@@ -55,10 +55,16 @@ const el = (tag, attrs = {}, parent = vp) => {
   return e;
 };
 
+const IO = {
+  input: { label: 'INPUT', c: '#2f8f5b', bg: '#ecf7f0' },
+  output: { label: 'OUTPUT', c: '#7c4ddb', bg: '#f3eefc' },
+};
+const colorOf = s => COLORS[s] || (/^#[0-9a-f]{3,8}$/i.test(s) ? s : null);
+
 function styleOf(s) {
   if (s === 'dark') return { fill: '#18181b', stroke: '#18181b', text: '#fff' };
   if (s === 'muted') return { fill: '#e7e5e4', stroke: '#d6d3d1', text: '#1c1917' };
-  const c = COLORS[s] || (/^#[0-9a-f]{3,8}$/i.test(s) ? s : null);
+  const c = colorOf(s);
   return c ? { fill: '#fff', stroke: c, text: '#1c1917', w: 1.4 } : { fill: '#fff', stroke: '#e2e0de', text: '#1c1917' };
 }
 
@@ -93,17 +99,36 @@ function render() {
   const gy = top ? top + 48 : 0;
   const graph = el('g', { transform: `translate(0,${gy})` });
 
-  // Edges (plain first, highlighted on top) with arrowheads, then endpoint dots.
   const B = L.boxes;
-  const arrows = (g.meta.arrows || 'on').trim().toLowerCase() !== 'off';
+  const on = k => (g.meta[k] || 'on').trim().toLowerCase() !== 'off';
+
+  // Group frames, drawn first so they sit behind everything.
+  g.groups.forEach((grp, gi) => {
+    const m = B.filter(b => b.group === gi);
+    if (!m.length) return;
+    const x = Math.min(...m.map(b => b.x)) - 18, y = Math.min(...m.map(b => b.y)) - 34;
+    const w = Math.max(...m.map(b => b.x + b.w)) + 18 - x, h = Math.max(...m.map(b => b.y + b.h)) + 18 - y;
+    const c = colorOf(grp.style) || '#a8a29e';
+    el('rect', { x, y, width: w, height: h, rx: 16, fill: c, 'fill-opacity': 0.05, stroke: c, 'stroke-opacity': 0.35 }, graph);
+    el('text', { x: x + 14, y: y + 21, 'font-size': 11, 'font-weight': 600, 'letter-spacing': '0.06em', fill: c }, graph).textContent = grp.label.toUpperCase();
+  });
+
+  // Edges (plain first, highlighted on top) with arrowheads, a travelling shimmer, then endpoint dots.
+  const arrows = on('arrows'), shimmer = on('shimmer');
   const sorted = [...g.edges].sort((a, b) => a.hl - b.hl);
-  for (const e of sorted) {
+  sorted.forEach((e, i) => {
+    const d = edgePath(B[e.from], B[e.to], g.meta.edges, COL);
     el('path', {
-      d: edgePath(B[e.from], B[e.to], g.meta.edges, COL), fill: 'none',
+      d, fill: 'none',
       stroke: e.hl ? '#3b5bdb' : '#cfccc9', 'stroke-width': e.hl ? 1.5 : 1,
       ...(arrows && { 'marker-end': `url(#${e.hl ? 'arrow-hl' : 'arrow'})` }),
     }, graph);
-  }
+    if (shimmer) el('path', {
+      d, class: 'shimmer', pathLength: 100, fill: 'none', stroke: '#3b5bdb',
+      'stroke-opacity': e.hl ? 0.9 : 0.45, 'stroke-width': e.hl ? 2 : 1.5,
+      style: `animation-delay:${-((i * 0.61) % 3.2).toFixed(2)}s`, // staggered so lines don't pulse in sync
+    }, graph);
+  });
   for (const e of sorted) {
     const a = B[e.from], b = B[e.to], c = e.hl ? '#3b5bdb' : '#b8b4b0';
     el('circle', { cx: a.x + a.w, cy: a.y + a.h / 2, r: 2.5, fill: c }, graph);
@@ -114,15 +139,25 @@ function render() {
   const rx = g.meta.shape.trim() === 'pill' ? L.H / 2 : 10;
   for (const b of B) {
     const s = styleOf(b.style);
-    el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx, fill: s.fill, stroke: s.stroke, 'stroke-width': s.w || 1, filter: 'url(#shadow)' }, graph);
+    const io = IO[b.kind];
+    if (io) { // a short stub arrow into inputs / out of outputs, so entry and exit points read at a glance
+      const cy = b.y + b.h / 2, [x1, x2] = b.kind === 'input' ? [b.x - 22, b.x] : [b.x + b.w, b.x + b.w + 22];
+      el('path', { d: `M${x1},${cy} H${x2}`, stroke: io.c, 'stroke-width': 1.5, 'marker-end': `url(#arrow-${b.kind})` }, graph);
+    }
+    el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx, fill: s.fill, stroke: io && !b.style ? io.c : s.stroke, 'stroke-width': io && !b.style ? 1.4 : s.w || 1, filter: 'url(#shadow)' }, graph);
     el('text', { x: b.x + b.w / 2, y: b.y + b.h / 2 + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 500, fill: s.text }, graph).textContent = b.label;
+    if (io) { // badge sitting on the top border
+      const bw = io.label.length * 6.4 + 14, bx = b.x + Math.min(14, rx);
+      el('rect', { x: bx, y: b.y - 8, width: bw, height: 16, rx: 8, fill: io.bg, stroke: io.c, 'stroke-opacity': 0.5 }, graph);
+      el('text', { x: bx + bw / 2, y: b.y + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 600, 'letter-spacing': '0.06em', fill: io.c }, graph).textContent = io.label;
+    }
   }
   try { localStorage.setItem('flowdraw', code.value); } catch {}
 }
 
 // Shared shadow filter lives outside the viewport group so render() can clear vp freely.
 svg.insertAdjacentHTML('afterbegin', `<defs><filter id="shadow" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity="0.05"/></filter>${
-  [['arrow', '#b8b4b0'], ['arrow-hl', '#3b5bdb']].map(([id, c]) =>
+  [['arrow', '#b8b4b0'], ['arrow-hl', '#3b5bdb'], ['arrow-input', IO.input.c], ['arrow-output', IO.output.c]].map(([id, c]) =>
     `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L10,5 L0,9 Z" fill="${c}"/></marker>`).join('')
 }</defs>`);
 svg.setAttribute('font-family', 'Inter, system-ui, sans-serif');
@@ -195,6 +230,7 @@ $('export').onclick = () => {
   const bb = vp.getBBox(), pad = 40;
   const out = svg.cloneNode(true);
   out.querySelector('#vp').removeAttribute('transform');
+  out.querySelectorAll('.shimmer').forEach(p => p.remove()); // page CSS animates these; static copies would look like dashes
   out.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}`);
   out.setAttribute('width', bb.width + pad * 2);
   out.setAttribute('height', bb.height + pad * 2);
