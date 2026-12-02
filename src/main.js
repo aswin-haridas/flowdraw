@@ -145,6 +145,7 @@ stage.addEventListener('wheel', e => {
   apply();
 }, { passive: false });
 stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return; // let canvas buttons get their click
   const sx = e.clientX - view.x, sy = e.clientY - view.y;
   stage.setPointerCapture(e.pointerId);
   stage.classList.add('dragging');
@@ -161,6 +162,25 @@ code.addEventListener('keydown', e => {
   e.preventDefault();
   document.execCommand('insertText', false, '  '); // keeps native undo
 });
+
+// Collapse editor (remembered per browser). Keeps the chart still on screen while the canvas widens.
+const toggle = $('toggle');
+function setCollapsed(on) {
+  const before = stage.getBoundingClientRect().left;
+  document.body.classList.toggle('collapsed', on);
+  view.x += before - stage.getBoundingClientRect().left;
+  apply();
+  toggle.setAttribute('aria-expanded', String(!on));
+  toggle.title = `${on ? 'Show' : 'Hide'} editor (Ctrl/⌘ + \\)`;
+  toggle.querySelector('span').textContent = on ? 'Show editor' : 'Hide editor';
+  try { localStorage.setItem('flowdraw:collapsed', on ? '1' : ''); } catch {}
+}
+toggle.onclick = () => setCollapsed(!document.body.classList.contains('collapsed'));
+addEventListener('keydown', e => {
+  if (e.key === '\\' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); toggle.click(); }
+});
+try { if (localStorage.getItem('flowdraw:collapsed')) document.body.classList.add('collapsed'); } catch {}
+if (document.body.classList.contains('collapsed')) setCollapsed(true);
 
 $('fit').onclick = fit;
 $('export').onclick = () => {

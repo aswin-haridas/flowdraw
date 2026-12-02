@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
-  <aside class="editor">
+  <aside class="editor" id="editor">
     <header>
       <span class="brand"><i></i>Flowdraw <span id="sync" class="sync" role="status"></span></span>
       <div class="actions">
@@ -39,6 +39,10 @@ A -> B -> C             chains work</pre>
     </details>
   </aside>
   <main id="stage">
+    <button id="toggle" class="toggle" aria-controls="editor" aria-expanded="true" title="Hide editor (Ctrl/⌘ + \)">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
+      <span>Hide editor</span>
+    </button>
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
   </main>
   <script type="module" src="./src/main.js"></script>
