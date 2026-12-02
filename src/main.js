@@ -40,7 +40,10 @@ const FONT = '500 14px Inter, system-ui, sans-serif';
 const NS = 'http://www.w3.org/2000/svg';
 
 const $ = id => document.getElementById(id);
-const code = $('code'), stage = $('stage'), svg = $('svg'), vp = $('vp');
+const code = $('code'), stage = $('stage'), svg = $('svg');
+// Created here, not in HTML: the production minifier strips an empty <g>.
+const vp = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
+vp.id = 'vp';
 
 const ctx = document.createElement('canvas').getContext('2d');
 const measure = s => (ctx.font = FONT, ctx.measureText(s).width);
