@@ -46,6 +46,7 @@ title: Road trip planner      big heading
 subtitle: One line of context
 shape: pill | rounded         node shape (default rounded)
 edges: elbow | curve          connector style (default elbow)
+arrows: on | off              arrowheads on links (default on)
 
 Home [dark]                   each line is a node; indent 2 spaces = child of the line above
   Book a Stay [blue]          styles: dark, muted, blue, indigo, orange, green, red, purple, #hex

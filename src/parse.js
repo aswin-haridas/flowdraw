@@ -1,7 +1,7 @@
 // DSL → { meta, nodes, edges }
 // Indented lines make a tree (each line is a new node, so repeated labels are fine).
 // `A -> B` / `A => B` lines link existing nodes by label (first match), creating them if missing.
-const META = /^(tag|title|subtitle|shape|edges)\s*:\s*(.*)$/i;
+const META = /^(tag|title|subtitle|shape|edges|arrows)\s*:\s*(.*)$/i;
 const TAGGED = /^(.*?)\s*\[([^\]]+)\]\s*$/;
 
 export function parse(src) {

@@ -4,6 +4,7 @@ import { parse, layout } from './parse.js';
 const g = parse(`
 title: Test
 shape: pill
+arrows: off
 Root [dark]
   A
     A1
@@ -15,6 +16,7 @@ B -> Root2 -> Tail
 `);
 assert.equal(g.meta.title, 'Test');
 assert.equal(g.meta.shape, 'pill');
+assert.equal(g.meta.arrows, 'off');
 assert.deepEqual(g.nodes.map(n => n.label), ['Root', 'A', 'A1', 'B', 'B', 'Root2', 'Tail']);
 assert.equal(g.nodes[0].style, 'dark');
 assert.equal(g.nodes[3].style, 'blue');

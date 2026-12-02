@@ -93,16 +93,21 @@ function render() {
   const gy = top ? top + 48 : 0;
   const graph = el('g', { transform: `translate(0,${gy})` });
 
-  // Edges (plain first, highlighted on top), then endpoint dots.
+  // Edges (plain first, highlighted on top) with arrowheads, then endpoint dots.
   const B = L.boxes;
+  const arrows = (g.meta.arrows || 'on').trim().toLowerCase() !== 'off';
   const sorted = [...g.edges].sort((a, b) => a.hl - b.hl);
   for (const e of sorted) {
-    el('path', { d: edgePath(B[e.from], B[e.to], g.meta.edges, COL), fill: 'none', stroke: e.hl ? '#3b5bdb' : '#cfccc9', 'stroke-width': e.hl ? 1.5 : 1 }, graph);
+    el('path', {
+      d: edgePath(B[e.from], B[e.to], g.meta.edges, COL), fill: 'none',
+      stroke: e.hl ? '#3b5bdb' : '#cfccc9', 'stroke-width': e.hl ? 1.5 : 1,
+      ...(arrows && { 'marker-end': `url(#${e.hl ? 'arrow-hl' : 'arrow'})` }),
+    }, graph);
   }
   for (const e of sorted) {
     const a = B[e.from], b = B[e.to], c = e.hl ? '#3b5bdb' : '#b8b4b0';
     el('circle', { cx: a.x + a.w, cy: a.y + a.h / 2, r: 2.5, fill: c }, graph);
-    el('circle', { cx: b.x, cy: b.y + b.h / 2, r: 2.5, fill: c }, graph);
+    if (!arrows) el('circle', { cx: b.x, cy: b.y + b.h / 2, r: 2.5, fill: c }, graph);
   }
 
   // Nodes
@@ -116,7 +121,10 @@ function render() {
 }
 
 // Shared shadow filter lives outside the viewport group so render() can clear vp freely.
-svg.insertAdjacentHTML('afterbegin', `<defs><filter id="shadow" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity="0.05"/></filter></defs>`);
+svg.insertAdjacentHTML('afterbegin', `<defs><filter id="shadow" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity="0.05"/></filter>${
+  [['arrow', '#b8b4b0'], ['arrow-hl', '#3b5bdb']].map(([id, c]) =>
+    `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L10,5 L0,9 Z" fill="${c}"/></marker>`).join('')
+}</defs>`);
 svg.setAttribute('font-family', 'Inter, system-ui, sans-serif');
 
 // Pan + zoom
