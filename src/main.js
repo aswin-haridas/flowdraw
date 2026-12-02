@@ -183,3 +183,46 @@ try { saved = localStorage.getItem('flowdraw'); } catch {}
 code.value = saved ?? SAMPLE;
 render(); fit();
 document.fonts.ready.then(() => { render(); fit(); }); // re-measure once Inter loads
+
+// Shared flow via Firebase Realtime Database REST + server-sent events (no SDK needed).
+// Empty DB_URL = local-only mode.
+const DB_URL = 'https://flowdraw-yjfag-default-rtdb.firebaseio.com';
+const sync = $('sync');
+const setSync = (state, text) => { sync.dataset.state = state; sync.textContent = text; };
+
+if (DB_URL) {
+  const doc = `${DB_URL.replace(/\/$/, '')}/flow.json`;
+  let timer = 0, lastLocal = 0;
+
+  const push = () => fetch(doc, { method: 'PUT', body: JSON.stringify(code.value) })
+    .then(r => setSync(r.ok ? 'live' : 'error', r.ok ? 'Live' : 'Not saved'))
+    .catch(() => setSync('error', 'Offline'));
+
+  code.addEventListener('input', () => {
+    lastLocal = Date.now();
+    setSync('saving', 'Saving…');
+    clearTimeout(timer);
+    timer = setTimeout(push, 400);
+  });
+
+  const apply = text => {
+    if (text == null) return push(); // empty database: seed it with what's on screen
+    // ponytail: last write wins; remote edits are ignored for 1.5s after you type so your own echo can't eat keystrokes.
+    if (text === code.value || Date.now() - lastLocal < 1500) return;
+    const { selectionStart: s, selectionEnd: e } = code;
+    code.value = text;
+    code.setSelectionRange(Math.min(s, text.length), Math.min(e, text.length));
+    render();
+  };
+
+  setSync('connecting', 'Connecting…');
+  const es = new EventSource(doc);
+  es.addEventListener('put', ev => {
+    const { path, data } = JSON.parse(ev.data);
+    if (path === '/') apply(data);
+    if (sync.dataset.state !== 'saving') setSync('live', 'Live');
+  });
+  es.onerror = () => setSync('error', 'Reconnecting…');
+} else {
+  setSync('local', 'Local only');
+}
