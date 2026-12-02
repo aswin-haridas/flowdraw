@@ -1,0 +1,65 @@
+# Flowdraw — agent API
+
+Flowdraw (https://aswin-haridas.github.io/flowdraw/) turns a small text language into a flowchart.
+Everyone on the site sees **one shared flow**, and any agent can read or replace it over plain HTTP.
+No key or login is needed.
+
+## Endpoint
+
+    https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json
+
+The body is a single **JSON string** holding the whole flow text (newlines as `\n`).
+
+| Action  | Request                                          | Notes                                     |
+|---------|--------------------------------------------------|-------------------------------------------|
+| Read    | `GET /flow.json`                                 | Returns `"…flow text…"`, or `null` if empty |
+| Replace | `PUT /flow.json` with the JSON string as body    | Open browsers redraw within a second      |
+| Watch   | `GET /flow.json` with `Accept: text/event-stream` | Server-sent events: `put` → `{"path":"/","data":"…"}` |
+
+```bash
+# read
+curl -s https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json
+
+# replace (body must be a JSON-encoded string)
+curl -s -X PUT https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json \
+  -d '"title: Hello\nStart [dark]\n  Step one\n  Step two\nStep two -> Done"'
+```
+
+```js
+// any JS runtime with fetch
+const URL = 'https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json';
+const flow = await (await fetch(URL)).json();
+await fetch(URL, { method: 'PUT', body: JSON.stringify(flow + '\nDone -> Ship it') });
+```
+
+Rules for agents:
+- A PUT replaces the flow **for everyone**. Read first and edit the text, unless asked to start over.
+- Max 50,000 characters, and the body must be a string. Anything else is rejected with `Permission denied`.
+- Only `/flow` is open. Every other path is denied.
+
+## Flow language
+
+```
+# comment
+tag: User flow                small label above the title
+title: Road trip planner      big heading
+subtitle: One line of context
+shape: pill | rounded         node shape (default rounded)
+edges: elbow | curve          connector style (default elbow)
+
+Home [dark]                   each line is a node; indent 2 spaces = child of the line above
+  Book a Stay [blue]          styles: dark, muted, blue, indigo, orange, green, red, purple, #hex
+    Hotels
+  Settings
+Hotels -> Advanced Search     extra link between nodes, matched by label (first match)
+Hotels => Advanced Search     same, drawn as a highlighted blue link
+A -> B -> C                   chains work; unknown labels become new nodes
+```
+
+Charts lay out left to right. Repeating a label on another indented line creates a separate node.
+
+## Repo notes
+
+- `src/parse.js`: parser and layout (`npm test` runs `src/parse.test.mjs`). `src/main.js`: rendering and live sync.
+- Database rules: `database.rules.json`, deploy with `firebase deploy --only database` (project `flowdraw-yjfag`).
+- This file is also published at https://aswin-haridas.github.io/flowdraw/llms.txt by the build.
