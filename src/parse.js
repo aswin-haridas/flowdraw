@@ -73,11 +73,12 @@ export function layout({ nodes, edges }, measure, o = {}) {
   const ins = nodes.map(() => []), outs = nodes.map(() => []);
   for (const e of edges) { ins[e.to].push(e); outs[e.from].push(e.to); }
 
-  // Primary parent: the tree parent, else the middle incoming link (keeps merges centred).
+  // Primary parent: the tree parent, else its only incoming link. A merge (2+ links in, no tree parent)
+  // starts its own branch, so its sources stay together (and inside their group frame) instead of being split by it.
   const parent = nodes.map((_, i) => {
     const t = ins[i].find(e => e.tree);
     if (t) return t.from;
-    return ins[i].length ? ins[i][Math.floor(ins[i].length / 2)].from : -1; // with 2 sources, hang under the 2nd so the sources stay adjacent
+    return ins[i].length === 1 ? ins[i][0].from : -1;
   });
   // Drop primary links that would form a cycle.
   for (let i = 0; i < nodes.length; i++) {
