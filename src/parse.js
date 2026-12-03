@@ -79,7 +79,28 @@ export function parse(src) {
 export function layout({ nodes, edges }, measure, o = {}) {
   const H = o.nodeH ?? 40, PADX = o.padX ?? 16, ROW = o.rowGap ?? 22, COL = o.colGap ?? 72;
   const ins = nodes.map(() => []), outs = nodes.map(() => []);
-  for (const e of edges) { ins[e.to].push(e); outs[e.from].push(e.to); }
+  const forward = [], returns = new Set();
+  // Keep the indented tree intact. An extra link that closes a path is a return.
+  const reaches = (start, target) => {
+    const pending = [start], seen = new Set();
+    while (pending.length) {
+      const i = pending.pop();
+      if (i === target) return true;
+      if (seen.has(i)) continue;
+      seen.add(i);
+      for (const next of outs[i]) pending.push(next);
+    }
+    return false;
+  };
+  for (const e of [...edges.filter(e => e.tree), ...edges.filter(e => !e.tree)]) {
+    if (!e.tree && reaches(e.to, e.from)) {
+      returns.add(e);
+      continue;
+    }
+    forward.push(e);
+    ins[e.to].push(e);
+    outs[e.from].push(e.to);
+  }
 
   // Prefer an explicit tree parent. Attach merges to a middle source so the
   // downstream branch continues through the fan-in without taking a new row.
@@ -89,20 +110,14 @@ export function layout({ nodes, edges }, measure, o = {}) {
     const sources = ins[i].map(e => e.from).sort((a, b) => a - b);
     return sources.length ? sources[Math.floor((sources.length - 1) / 2)] : -1;
   });
-  // Drop primary links that would form a cycle.
-  for (let i = 0; i < nodes.length; i++) {
-    for (let p = parent[i], hops = 0; p !== -1; p = parent[p]) {
-      if (p === i || ++hops > nodes.length) { parent[i] = -1; break; }
-    }
-  }
   const kids = nodes.map(() => []);
   parent.forEach((p, i) => p !== -1 && kids[p].push(i));
 
-  // Layer = longest path over all links. ponytail: capped relaxation, cycles just stop growing.
+  // Layer = longest forward path.
   const layer = nodes.map(() => 0);
   for (let pass = 0, changed = true; changed && pass < nodes.length; pass++) {
     changed = false;
-    for (const e of edges) if (layer[e.to] < layer[e.from] + 1 && parent[e.from] !== e.to) {
+    for (const e of forward) if (layer[e.to] < layer[e.from] + 1) {
       layer[e.to] = layer[e.from] + 1; changed = true;
     }
   }
@@ -136,7 +151,7 @@ export function layout({ nodes, edges }, measure, o = {}) {
   nodes.forEach((_, i) => parent[i] === -1 && place(i));
 
   return {
-    H,
+    H, returns, colW,
     boxes: nodes.map((n, i) => ({ ...n, x: colX[layer[i]], y: y[i], w: w[i], h: H, layer: layer[i] })),
     width: colX.at(-1) + (colW.at(-1) || 0),
     height: Math.max(0, cursor - ROW),

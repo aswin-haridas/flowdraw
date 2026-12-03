@@ -76,6 +76,17 @@ for (const [source, expected] of [
   assert.equal(parse(edited).meta.edges, 'curve');
 }
 
-// cycles must terminate
-layout(parse('X -> Y\nY -> X'), s => s.length * 7);
+// Closing a loop preserves every forward node position, including the exit.
+for (const base of ['A -> B -> C -> Done', 'A\n  B\n    C\n      Done']) {
+  const measure = s => s.length * 7;
+  const before = layout(parse(base), measure);
+  const graph = parse(base + '\nC => A\nB -> A\nC -> C');
+  const after = layout(graph, measure);
+  assert.deepEqual(after.boxes, before.boxes);
+  assert.deepEqual([...after.returns], graph.edges.slice(-3));
+  assert.equal([...after.returns][0].hl, true);
+}
+const reverseOrder = layout(parse('Last\nFirst -> Last'), () => 40);
+assert.equal(reverseOrder.returns.size, 0);
+assert.equal(reverseOrder.boxes[0].layer, 1);
 console.log('ok');

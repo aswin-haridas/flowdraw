@@ -63,6 +63,8 @@ end
 Hotels -> Advanced Search     extra link between nodes, matched by label (first match)
 Hotels => Advanced Search     same, drawn as a highlighted blue link
 A -> B -> C                   chains work; unknown labels become new nodes
+A -> B -> C -> A              loop back from C to A below the chart
+Retry -> Retry                loop back to the same node
 ```
 
 Charts lay out left to right. Repeating a label on another indented line creates a separate node.

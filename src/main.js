@@ -91,8 +91,13 @@ function styleOf(s) {
   return c ? { fill: '#fff', stroke: c, text: '#1c1917', w: 1.4 } : { fill: '#fff', stroke: '#e2e0de', text: '#1c1917' };
 }
 
-function edgePath(a, b, kind, colGap) {
+function edgePath(a, b, kind, colGap, returnY, columnWidth) {
   const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
+  if (returnY !== undefined) {
+    const right = a.x + columnWidth + colGap / 2, left = x2 - colGap / 2;
+    const r = Math.min(kind === 'curve' ? 28 : 8, colGap / 2);
+    return `M${x1},${y1} H${right - r} Q${right},${y1} ${right},${y1 + r} V${returnY - r} Q${right},${returnY} ${right - r},${returnY} H${left + r} Q${left},${returnY} ${left},${returnY - r} V${y2 + r} Q${left},${y2} ${left + r},${y2} H${x2}`;
+  }
   if (kind === 'curve' || x2 <= x1) {
     const dx = Math.max(40, Math.abs(x2 - x1) / 2);
     return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
@@ -152,8 +157,12 @@ function render() {
   // Edges (plain first, highlighted on top) with arrowheads, a travelling shimmer, then endpoint dots.
   const arrows = on('arrows'), shimmer = on('shimmer');
   const sorted = [...g.edges].sort((a, b) => a.hl - b.hl);
+  let returnLane = L.height + 32;
   sorted.forEach((e, i) => {
-    const d = edgePath(B[e.from], B[e.to], g.meta.edges, COL);
+    const source = B[e.from];
+    const returnY = L.returns.has(e) ? returnLane : undefined;
+    if (returnY !== undefined) returnLane += 14;
+    const d = edgePath(source, B[e.to], g.meta.edges, COL, returnY, L.colW[source.layer]);
     el('path', {
       d, fill: 'none',
       stroke: e.hl ? '#3b5bdb' : '#cfccc9', 'stroke-width': e.hl ? 1.5 : 1,
