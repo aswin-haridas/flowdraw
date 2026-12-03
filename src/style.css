@@ -53,10 +53,13 @@ details pre { margin: 8px 0 0; font: 11.5px/1.6 "JetBrains Mono", monospace; col
 #stage.dragging { cursor: grabbing; }
 
 .toggle {
-  position: absolute; top: 12px; left: 12px; z-index: 1;
+  position: absolute; top: 12px; z-index: 1;
   display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
+#toggle { left: 12px; }
+#curves { right: 12px; }
+#curves[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
 .toggle:hover { color: var(--text); }
 body.collapsed { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 body.collapsed .editor { display: none; }

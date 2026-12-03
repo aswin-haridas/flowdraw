@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { parse, layout } from './parse.js';
+import { parse, layout, edgeStyleEdit } from './parse.js';
 
 const g = parse(`
 title: Test
@@ -47,6 +47,34 @@ assert.deepEqual(G.nodes.map(n => [n.label, n.group, n.kind, n.style]), [
 assert.equal(G.edges.length, 2); // the group line doesn't break nesting under Source
 const GL = layout(G, s => s.length * 7);
 assert.ok(GL.boxes[3].y - GL.boxes[2].y > 40 + 22); // extra room after the group closes
+
+// A fan-in continues horizontally from the middle agent, regardless of link order.
+const merged = layout(parse(`
+group: Agents
+SEO Agents
+  Audit
+  Analytics
+  Reporting
+end
+Reporting -> Agent API -> Firebase -> Review
+Audit -> Agent API
+Analytics -> Agent API
+`), s => s.length * 7);
+const row = label => merged.boxes.find(b => b.label === label).y;
+for (const label of ['SEO Agents', 'Agent API', 'Firebase', 'Review']) {
+  assert.equal(row(label), row('Analytics'));
+}
+assert.ok(row('Audit') < row('Analytics') && row('Analytics') < row('Reporting'));
+
+for (const [source, expected] of [
+  ['Root\n  edges: child', 'edges: curve\nRoot\n  edges: child'],
+  ['edges: elbow\nRoot\nEDGES : elbow', 'edges: elbow\nRoot\nedges: curve'],
+]) {
+  const { start, end, text } = edgeStyleEdit(source, 'curve');
+  const edited = source.slice(0, start) + text + source.slice(end);
+  assert.equal(edited, expected);
+  assert.equal(parse(edited).meta.edges, 'curve');
+}
 
 // cycles must terminate
 layout(parse('X -> Y\nY -> X'), s => s.length * 7);

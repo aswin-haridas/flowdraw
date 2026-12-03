@@ -1,4 +1,4 @@
-import { parse, layout } from './parse.js';
+import { parse, layout, edgeStyleEdit } from './parse.js';
 
 import { sessionRoute } from './session.js';
 
@@ -103,8 +103,17 @@ function edgePath(a, b, kind, colGap) {
   return `M${x1},${y1} H${mx - r} Q${mx},${y1} ${mx},${y1 + s * r} V${y2 - s * r} Q${mx},${y2} ${mx + r},${y2} H${x2}`;
 }
 
+const curves = $('curves');
+curves.onclick = () => {
+  const style = curves.getAttribute('aria-pressed') === 'true' ? 'elbow' : 'curve';
+  const { text, start, end } = edgeStyleEdit(code.value, style);
+  code.setRangeText(text, start, end, 'preserve');
+  code.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
 function render() {
   const g = parse(code.value);
+  curves.setAttribute('aria-pressed', String(g.meta.edges === 'curve'));
   const COL = 72;
   const L = layout(g, measure, { colGap: COL });
   vp.replaceChildren();

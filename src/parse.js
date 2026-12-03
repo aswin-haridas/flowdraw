@@ -6,6 +6,14 @@ const TAGGED = /^(.*?)\s*\[([^\]]+)\]\s*$/;
 const GROUP = /^group\s*:\s*(.+)$/i;
 const KINDS = { input: 'input', in: 'input', output: 'output', out: 'output' };
 
+// Edit the last top-level directive, matching the parser's precedence.
+export function edgeStyleEdit(src, style) {
+  const match = Array.from(src.matchAll(/^edges[^\S\r\n]*:[^\r\n]*/gim)).at(-1);
+  return match
+    ? { start: match.index, end: match.index + match[0].length, text: 'edges: ' + style }
+    : { start: 0, end: 0, text: 'edges: ' + style + '\n' };
+}
+
 export function parse(src) {
   const meta = { shape: 'rounded', edges: 'elbow' };
   const nodes = [], edges = [], groups = [], byLabel = new Map(), stack = [];
@@ -73,12 +81,13 @@ export function layout({ nodes, edges }, measure, o = {}) {
   const ins = nodes.map(() => []), outs = nodes.map(() => []);
   for (const e of edges) { ins[e.to].push(e); outs[e.from].push(e.to); }
 
-  // Primary parent: the tree parent, else its only incoming link. A merge (2+ links in, no tree parent)
-  // starts its own branch, so its sources stay together (and inside their group frame) instead of being split by it.
+  // Prefer an explicit tree parent. Attach merges to a middle source so the
+  // downstream branch continues through the fan-in without taking a new row.
   const parent = nodes.map((_, i) => {
     const t = ins[i].find(e => e.tree);
     if (t) return t.from;
-    return ins[i].length === 1 ? ins[i][0].from : -1;
+    const sources = ins[i].map(e => e.from).sort((a, b) => a - b);
+    return sources.length ? sources[Math.floor((sources.length - 1) / 2)] : -1;
   });
   // Drop primary links that would form a cycle.
   for (let i = 0; i < nodes.length; i++) {
