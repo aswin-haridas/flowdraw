@@ -4,6 +4,13 @@
       ".read": true,
       ".write": true,
       ".validate": "newData.isString() && newData.val().length < 50000"
+    },
+    "sessions": {
+      "$id": {
+        ".read": "$id.matches(/^[a-zA-Z0-9_-]{1,64}$/)",
+        ".write": "$id.matches(/^[a-zA-Z0-9_-]{1,64}$/)",
+        ".validate": "newData.isString() && newData.val().length < 50000"
+      }
     }
   }
 }

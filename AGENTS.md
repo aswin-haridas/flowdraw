@@ -1,41 +1,43 @@
 # Flowdraw — agent API
 
 Flowdraw (https://aswin-haridas.github.io/flowdraw/) turns a small text language into a flowchart.
-Everyone on the site sees **one shared flow**, and any agent can read or replace it over plain HTTP.
+Opening the site creates a session and puts its ID in the URL. Share that URL to edit the same flow.
+Use the last path segment as the session ID in the API.
 No key or login is needed.
 
 ## Endpoint
 
-    https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json
+    https://flowdraw-yjfag-default-rtdb.firebaseio.com/sessions/<id>.json
 
 The body is a single **JSON string** holding the whole flow text (newlines as `\n`).
 
 | Action  | Request                                          | Notes                                     |
 |---------|--------------------------------------------------|-------------------------------------------|
-| Read    | `GET /flow.json`                                 | Returns `"…flow text…"`, or `null` if empty |
-| Replace | `PUT /flow.json` with the JSON string as body    | Open browsers redraw within a second      |
-| Watch   | `GET /flow.json` with `Accept: text/event-stream` | Server-sent events: `put` → `{"path":"/","data":"…"}` |
+| Read    | `GET /sessions/<id>.json`                                 | Returns `"…flow text…"`, or `null` if empty |
+| Replace | `PUT /sessions/<id>.json` with the JSON string as body    | Open browsers redraw within a second      |
+| Watch   | `GET /sessions/<id>.json` with `Accept: text/event-stream` | Server-sent events: `put` → `{"path":"/","data":"…"}` |
 
 ```bash
+# set id to the session ID from your browser URL
 # read
-curl -s https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json
+curl -s "https://flowdraw-yjfag-default-rtdb.firebaseio.com/sessions/${id}.json"
 
 # replace (body must be a JSON-encoded string)
-curl -s -X PUT https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json \
+curl -s -X PUT "https://flowdraw-yjfag-default-rtdb.firebaseio.com/sessions/${id}.json" \
   -d '"title: Hello\nStart [dark]\n  Step one\n  Step two\nStep two -> Done"'
 ```
 
 ```js
 // any JS runtime with fetch
-const URL = 'https://flowdraw-yjfag-default-rtdb.firebaseio.com/flow.json';
+const URL = 'https://flowdraw-yjfag-default-rtdb.firebaseio.com/sessions/<id>.json';
 const flow = await (await fetch(URL)).json();
 await fetch(URL, { method: 'PUT', body: JSON.stringify(flow + '\nDone -> Ship it') });
 ```
 
 Rules for agents:
-- A PUT replaces the flow **for everyone**. Read first and edit the text, unless asked to start over.
-- Max 50,000 characters, and the body must be a string. Anything else is rejected with `Permission denied`.
-- Only `/flow` is open. Every other path is denied.
+- A PUT replaces the flow for everyone using that session. Read first and edit the text, unless asked to start over.
+- Max 49,999 characters, and the body must be a string. Anything else is rejected with `Permission denied`.
+- Session IDs allow 1–64 ASCII letters, digits, hyphens or underscores. Listing sessions is denied. The original shared flow remains available at `/flow.json`.
 
 ## Flow language
 

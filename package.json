@@ -5,8 +5,8 @@
   "source": "index.html",
   "scripts": {
     "start": "parcel index.html --port 1234",
-    "build": "parcel build index.html --public-url ./ && cp AGENTS.md dist/llms.txt",
-    "test": "node src/parse.test.mjs"
+    "build": "parcel build index.html --public-url /flowdraw/ && cp dist/index.html dist/404.html && cp AGENTS.md dist/llms.txt",
+    "test": "node src/parse.test.mjs && node src/session.test.mjs"
   },
   "devDependencies": {
     "parcel": "^2.12.0"

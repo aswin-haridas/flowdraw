@@ -1,5 +1,28 @@
 import { parse, layout } from './parse.js';
 
+import { sessionRoute } from './session.js';
+
+const icon = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#3b5bdb"/>
+  <path d="M9 16h5V9h8m-8 7v7h8" fill="none" stroke="white" stroke-width="2"/>
+  <g fill="white"><rect x="5" y="12" width="8" height="8" rx="2"/><rect x="19" y="6" width="8" height="6" rx="2"/><rect x="19" y="20" width="8" height="6" rx="2"/></g>
+</svg>`);
+document.querySelector('link[rel="icon"]').href = icon;
+document.querySelector('.brand img').src = icon;
+
+const base = new URL('.', document.querySelector('script[src]').src).pathname;
+const session = sessionRoute(location.pathname, base);
+if (!session) {
+  document.body.textContent = 'Session link not found. ';
+  const home = document.createElement('a');
+  home.href = base;
+  home.textContent = 'Start a new flow';
+  document.body.append(home);
+  throw new Error('Invalid session path');
+}
+if (session.fresh) history.replaceState(null, '', base + session.id + location.search + location.hash);
+const storageKey = 'flowdraw:session:' + session.id;
+
 const SAMPLE = `# Type on the left, the canvas redraws live.
 tag: User flow
 title: Road trip planner
@@ -94,7 +117,11 @@ function render() {
     el('text', { x: 16, y: top + 8, 'font-size': 12, 'font-weight': 500, 'letter-spacing': '0.04em', fill: '#1c1917' }).textContent = tag.toUpperCase();
     top += 40;
   }
-  if (title) { el('text', { x: 0, y: top + 34, 'font-size': 40, 'font-weight': 400, 'letter-spacing': '-0.02em', fill: '#1c1917' }).textContent = title; top += 52; }
+  if (title) {
+    el('image', { href: icon, x: 0, y: top + 4, width: 32, height: 32, 'aria-hidden': true });
+    el('text', { x: 44, y: top + 34, 'font-size': 40, 'font-weight': 400, 'letter-spacing': '-0.02em', fill: '#1c1917' }).textContent = title;
+    top += 52;
+  }
   if (subtitle) { el('text', { x: 0, y: top + 18, 'font-size': 16, fill: '#78716c' }).textContent = subtitle; top += 30; }
   const gy = top ? top + 48 : 0;
   const graph = el('g', { transform: `translate(0,${gy})` });
@@ -152,7 +179,7 @@ function render() {
       el('text', { x: bx + bw / 2, y: b.y + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 600, 'letter-spacing': '0.06em', fill: io.c }, graph).textContent = io.label;
     }
   }
-  try { localStorage.setItem('flowdraw', code.value); } catch {}
+  try { localStorage.setItem(storageKey, code.value); } catch {}
 }
 
 // Shared shadow filter lives outside the viewport group so render() can clear vp freely.
@@ -166,13 +193,6 @@ svg.setAttribute('font-family', 'Inter, system-ui, sans-serif');
 const view = { x: 40, y: 40, k: 1 };
 function apply() {
   vp.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
-  // Grid spacing follows zoom but folds back into 16–32px (doubling/halving keeps it aligned),
-  // so the dots never crowd into a grey mesh or drift far apart.
-  let s = 22 * view.k;
-  while (s < 16) s *= 2;
-  while (s > 32) s /= 2;
-  stage.style.backgroundSize = `${s}px ${s}px`;
-  stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
 }
 function fit() {
   const bb = vp.getBBox(), r = stage.getBoundingClientRect(), pad = 48;
@@ -247,7 +267,7 @@ $('export').onclick = () => {
 };
 
 let saved = null;
-try { saved = localStorage.getItem('flowdraw'); } catch {}
+try { saved = localStorage.getItem(storageKey); } catch {}
 code.value = saved ?? SAMPLE;
 render(); fit();
 document.fonts.ready.then(() => { render(); fit(); }); // re-measure once Inter loads
@@ -259,11 +279,14 @@ const sync = $('sync');
 const setSync = (state, text) => { sync.dataset.state = state; sync.textContent = text; };
 
 if (DB_URL) {
-  const doc = `${DB_URL.replace(/\/$/, '')}/flow.json`;
+  const doc = `${DB_URL.replace(/\/$/, '')}/sessions/${session.id}.json`;
   let timer = 0, lastLocal = 0;
 
-  const push = () => fetch(doc, { method: 'PUT', body: JSON.stringify(code.value) })
-    .then(r => setSync(r.ok ? 'live' : 'error', r.ok ? 'Live' : 'Not saved'))
+  const push = (seed = false) => fetch(doc, { method: 'PUT', headers: seed ? { 'if-match': 'null_etag' } : {}, body: JSON.stringify(code.value) })
+    .then(r => {
+      if (seed && r.status === 412) return; // Another client created the session first.
+      setSync(r.ok ? 'live' : 'error', r.ok ? 'Live' : 'Not saved');
+    })
     .catch(() => setSync('error', 'Offline'));
 
   code.addEventListener('input', () => {
@@ -274,7 +297,7 @@ if (DB_URL) {
   });
 
   const apply = text => {
-    if (text == null) return push(); // empty database: seed it with what's on screen
+    if (text == null) return push(true);
     // ponytail: last write wins; remote edits are ignored for 1.5s after you type so your own echo can't eat keystrokes.
     if (text === code.value || Date.now() - lastLocal < 1500) return;
     const { selectionStart: s, selectionEnd: e } = code;
