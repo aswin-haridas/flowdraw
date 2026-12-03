@@ -166,7 +166,11 @@ svg.setAttribute('font-family', 'Inter, system-ui, sans-serif');
 const view = { x: 40, y: 40, k: 1 };
 function apply() {
   vp.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
-  const s = 22 * view.k;
+  // Grid spacing follows zoom but folds back into 16–32px (doubling/halving keeps it aligned),
+  // so the dots never crowd into a grey mesh or drift far apart.
+  let s = 22 * view.k;
+  while (s < 16) s *= 2;
+  while (s > 32) s /= 2;
   stage.style.backgroundSize = `${s}px ${s}px`;
   stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
 }

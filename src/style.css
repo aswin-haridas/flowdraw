@@ -51,7 +51,7 @@ details pre { margin: 8px 0 0; font: 11.5px/1.6 "JetBrains Mono", monospace; col
 #stage {
   position: relative; overflow: hidden; cursor: grab; min-height: 0;
   background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.5px);
   background-size: 22px 22px;
 }
 #stage.dragging { cursor: grabbing; }
